@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generátor Výzev - Magický Svitek</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+</style>
+</head>
+<body class="bg-slate-100 min-h-screen pb-20">
+
+<div class="max-w-4xl mx-auto pt-10 px-4">
+    <div class="bg-white rounded-xl shadow-md p-8 mb-8 border border-slate-200">
+        <h1 class="text-3xl font-bold text-slate-800 mb-6">Generátor Výzev (JSON)</h1>
+        
+        <div class="grid gap-6">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Název testu</label>
+                <input type="text" id="test-name" value="Základní Test (Ukázka)" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Popis testu</label>
+                <textarea id="test-desc" rows="2" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">Tento test obsahuje jeden fixní příklad a dvě dynamické šablony.</textarea>
+            </div>
+        </div>
+    </div>
+
+    <div id="problems-container" class="space-y-6"></div>
+
+    <div class="flex gap-4 mt-8 mb-12">
+        <button onclick="addFixedProblem()" class="flex-1 bg-white hover:bg-slate-50 text-blue-600 font-bold py-4 px-6 rounded-xl shadow-sm border-2 border-blue-200 transition-colors">
+            + Přidat Fixní Příklad
+        </button>
+        <button onclick="addTemplateProblem()" class="flex-1 bg-white hover:bg-slate-50 text-purple-600 font-bold py-4 px-6 rounded-xl shadow-sm border-2 border-purple-200 transition-colors">
+            + Přidat Šablonu s Proměnnými
+        </button>
+    </div>
+
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 shadow-lg flex justify-center z-50">
+        <button onclick="exportJSON()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-12 rounded-lg shadow-md transition-colors text-lg">
+            Stáhnout JSON Test
+        </button>
+    </div>
+</div>
+
+<script>
+function createInput(label, cssClass, type = "text", placeholder = "") {
+    return `
+        <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1 uppercase tracking-wider">${label}</label>
+            <input type="${type}" class="${cssClass} w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:ring-2 focus:ring-blue-400 outline-none" placeholder="${placeholder}">
+        </div>
+    `;
+}
+
+function createTextarea(label, cssClass, placeholder = "") {
+    return `
+        <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-500 mb-1 uppercase tracking-wider">${label}</label>
+            <textarea rows="2" class="${cssClass} w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:ring-2 focus:ring-blue-400 outline-none" placeholder="${placeholder}"></textarea>
+        </div>
+    `;
+}
+
+function removeProblem(btn) {
+    btn.closest('.problem-card').remove();
+}
+
+function addFixedProblem() {
+    const container = document.getElementById('problems-container');
+    const html = `
+        <div class="problem-card bg-white rounded-xl shadow-sm border-l-4 border-l-blue-500 p-6 relative" data-type="fixed">
+            <button onclick="removeProblem(this)" class="absolute top-4 right-4 text-slate-400 hover:text-red-500 font-bold p-2">✕</button>
+            <div class="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold mb-4">Fixní příklad</div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                ${createInput("Otázka (Příklad)", "q-input", "text", "Např: 15 + 8")}
+                ${createInput("Výsledek (Odpověď)", "a-input", "number", "Např: 23")}
+                ${createTextarea("Nápověda (Zobrazí se po stisku TAB)", "h-input", "Např: Základní sčítání.")}
+                ${createTextarea("Vysvětlení (Zobrazí se po chybné odpovědi)", "e-input", "Např: 15 + 8 se rovná 23.")}
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', html);
+}
+
+function addTemplateProblem() {
+    const container = document.getElementById('problems-container');
+    const html = `
+        <div class="problem-card bg-white rounded-xl shadow-sm border-l-4 border-l-purple-500 p-6 relative" data-type="template">
+            <button onclick="removeProblem(this)" class="absolute top-4 right-4 text-slate-400 hover:text-red-500 font-bold p-2">✕</button>
+            <div class="inline-block px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-bold mb-4">Šablona s proměnnými</div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                ${createInput("Formát Otázky (Zobrazeno hráči)", "q-input", "text", "Např: A * B")}
+                ${createInput("Matematický vzorec (Pro výpočet)", "f-input", "text", "Např: A * B")}
+                ${createTextarea("Nápověda (Zobrazí se po stisku TAB)", "h-input", "Např: Vynásob tato dvě čísla.")}
+                ${createTextarea("Vysvětlení (Zobrazí se po chybné odpovědi)", "e-input", "Např: Byly vylosovány hodnoty a ty se vynásobily.")}
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-bold text-slate-700 text-sm">Proměnné (Písmena použitá v otázce a vzorci)</h3>
+                    <button onclick="addVariable(this)" class="bg-purple-200 hover:bg-purple-300 text-purple-800 text-xs font-bold py-1 px-3 rounded">Přidat proměnnou</button>
+                </div>
+                <div class="variables-container space-y-2">
+                    <div class="var-row flex gap-2 items-center">
+                        <input type="text" class="v-name w-1/4 px-2 py-1 border rounded text-sm uppercase text-center font-bold" placeholder="Písmeno (A)">
+                        <input type="number" class="v-min w-1/3 px-2 py-1 border rounded text-sm" placeholder="Min hodnota (2)">
+                        <input type="number" class="v-max w-1/3 px-2 py-1 border rounded text-sm" placeholder="Max hodnota (5)">
+                        <button onclick="this.closest('.var-row').remove()" class="text-red-400 hover:text-red-600 px-2 font-bold">✕</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', html);
+}
+
+function addVariable(btn) {
+    const container = btn.closest('.bg-slate-50').querySelector('.variables-container');
+    const html = `
+        <div class="var-row flex gap-2 items-center">
+            <input type="text" class="v-name w-1/4 px-2 py-1 border rounded text-sm uppercase text-center font-bold" placeholder="Písmeno (A)">
+            <input type="number" class="v-min w-1/3 px-2 py-1 border rounded text-sm" placeholder="Min hodnota">
+            <input type="number" class="v-max w-1/3 px-2 py-1 border rounded text-sm" placeholder="Max hodnota">
+            <button onclick="this.closest('.var-row').remove()" class="text-red-400 hover:text-red-600 px-2 font-bold">✕</button>
+        </div>
+    `;
+    container.insertAdjacentHTML('beforeend', html);
+}
+
+function exportJSON() {
+    const name = document.getElementById('test-name').value;
+    const desc = document.getElementById('test-desc').value;
+    const problems = [];
+
+    document.querySelectorAll('.problem-card').forEach(card => {
+        const type = card.dataset.type;
+        const problem = {
+            type: type,
+            format: "calc",
+            question: card.querySelector('.q-input').value,
+            hint: card.querySelector('.h-input').value,
+            explanation: card.querySelector('.e-input').value
+        };
+
+        if (type === 'fixed') {
+            problem.answer = parseFloat(card.querySelector('.a-input').value) || 0;
+        } else {
+            problem.formula = card.querySelector('.f-input').value;
+            problem.variables = {};
+            
+            card.querySelectorAll('.var-row').forEach(row => {
+                const vName = row.querySelector('.v-name').value.trim().toUpperCase();
+                const vMin = parseInt(row.querySelector('.v-min').value);
+                const vMax = parseInt(row.querySelector('.v-max').value);
+                
+                if (vName && !isNaN(vMin) && !isNaN(vMax)) {
+                    problem.variables[vName] = { min: vMin, max: vMax };
+                }
+            });
+        }
+        problems.push(problem);
+    });
+
+    const finalData = {
+        name: name,
+        description: desc,
+        problems: problems
+    };
+
+    const jsonString = JSON.stringify(finalData, null, 4);
+    const blob = new Blob([jsonString], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    let fileName = name.toLowerCase().replace(/\s+/g, '_') + '.json';
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+window.onload = () => {
+    addFixedProblem();
+    addTemplateProblem();
+};
+</script>
+</body>
+</html>
