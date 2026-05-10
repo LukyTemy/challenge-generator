@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Generátor Výzev - Magický Svitek</title>
+<title>Generátor Výzev - Numeria</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
     body { font-family: system-ui, -apple-system, sans-serif; }
@@ -13,7 +13,7 @@
 
 <div class="max-w-4xl mx-auto pt-10 px-4">
     <div class="bg-white rounded-xl shadow-md p-8 mb-8 border border-slate-200">
-        <h1 class="text-3xl font-bold text-slate-800 mb-6">Generátor Výzev (JSON)</h1>
+        <h1 class="text-3xl font-bold text-slate-800 mb-6">Generátor Výzev</h1>
         
         <div class="grid gap-6">
             <div>
@@ -134,38 +134,85 @@ function addVariable(btn) {
 }
 
 function exportJSON() {
-    const name = document.getElementById('test-name').value;
-    const desc = document.getElementById('test-desc').value;
+    const name = document.getElementById('test-name').value.trim();
+    const desc = document.getElementById('test-desc').value.trim();
+    const cards = document.querySelectorAll('.problem-card');
+
+    if (!name) {
+        alert("Chyba: Zadejte název testu.");
+        return;
+    }
+
+    if (cards.length === 0) {
+        alert("Chyba: Musíte přidat alespoň jeden příklad před exportem!");
+        return;
+    }
+
     const problems = [];
 
-    document.querySelectorAll('.problem-card').forEach(card => {
+    for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
         const type = card.dataset.type;
+        const q = card.querySelector('.q-input').value.trim();
+        const h = card.querySelector('.h-input').value.trim();
+        const e = card.querySelector('.e-input').value.trim();
+
+        if (!q || !h || !e) {
+            alert(`Chyba: Příklad #${i + 1} nemá vyplněná všechna textová pole (Otázka, Nápověda, Vysvětlení).`);
+            return;
+        }
+
         const problem = {
             type: type,
             format: "calc",
-            question: card.querySelector('.q-input').value,
-            hint: card.querySelector('.h-input').value,
-            explanation: card.querySelector('.e-input').value
+            question: q,
+            hint: h,
+            explanation: e
         };
 
         if (type === 'fixed') {
-            problem.answer = parseFloat(card.querySelector('.a-input').value) || 0;
+            const a = card.querySelector('.a-input').value.trim();
+            if (a === "") {
+                alert(`Chyba: U fixního příkladu #${i + 1} chybí výsledek.`);
+                return;
+            }
+            problem.answer = parseFloat(a);
         } else {
-            problem.formula = card.querySelector('.f-input').value;
+            const f = card.querySelector('.f-input').value.trim();
+            if (!f) {
+                alert(`Chyba: U šablony #${i + 1} chybí matematický vzorec.`);
+                return;
+            }
+            problem.formula = f;
             problem.variables = {};
             
-            card.querySelectorAll('.var-row').forEach(row => {
+            const varRows = card.querySelectorAll('.var-row');
+            if (varRows.length === 0) {
+                alert(`Chyba: U šablony #${i + 1} musíte přidat alespoň jednu proměnnou.`);
+                return;
+            }
+
+            for (let j = 0; j < varRows.length; j++) {
+                const row = varRows[j];
                 const vName = row.querySelector('.v-name').value.trim().toUpperCase();
                 const vMin = parseInt(row.querySelector('.v-min').value);
                 const vMax = parseInt(row.querySelector('.v-max').value);
                 
-                if (vName && !isNaN(vMin) && !isNaN(vMax)) {
-                    problem.variables[vName] = { min: vMin, max: vMax };
+                if (!vName || isNaN(vMin) || isNaN(vMax)) {
+                    alert(`Chyba: U šablony #${i + 1} nejsou správně vyplněny hodnoty proměnné.`);
+                    return;
                 }
-            });
+                
+                if (vMin > vMax) {
+                    alert(`Chyba: U šablony #${i + 1} je minimální hodnota proměnné větší než maximální.`);
+                    return;
+                }
+                
+                problem.variables[vName] = { min: vMin, max: vMax };
+            }
         }
         problems.push(problem);
-    });
+    }
 
     const finalData = {
         name: name,
